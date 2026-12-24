@@ -2,8 +2,6 @@ const CACHE_NAME = 'petualangan-pulau-3d-v1';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
-  '/three.module.js',
-  '/GLTFLoader.js',
   '/manifest.json',
   '/hero.glb',
   '/kastil.glb',
