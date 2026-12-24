@@ -3,7 +3,7 @@ const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
   '/three.module.js',
-  '/GLTFLoader.js'
+  '/GLTFLoader.js',
   '/manifest.json',
   '/hero.glb',
   '/kastil.glb',

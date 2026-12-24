@@ -684,7 +684,7 @@ if (menang) {
 sfx.menang();
 endTitle.textContent = 'MISI SELESAI!';
 endTitle.style.color = '#ffd54f';
-endDesc.textContent = Hebat! Semua permata terkumpul di mode ${currentConfig.label}.;
+endDesc.textContent = 'Hebat! Semua permata terkumpul di mode ' + currentConfig.label + '.';
 } else {
 sfx.kalah();
 endTitle.textContent = 'GAME OVER';
@@ -742,7 +742,7 @@ if (dist > maxRadius) {
 dx = (dx / dist) * maxRadius;
 dy = (dy / dist) * maxRadius;
 }
-knob.style.transform = translate(${dx}px, ${dy}px);
+knob.style.transform = 'translate(' + dx + 'px, ' + dy + 'px)';
 moveX = dx / maxRadius;
 moveZ = dy / maxRadius;
 }
