@@ -430,8 +430,9 @@ btnSound.textContent = isMuted ? '🔇' : '🔊';
 // ==========================================
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x87ceeb);
-scene.fog = new THREE.Fog(0x87ceeb, 25, 95);
-const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 150);
+// scene.fog = new THREE.Fog(0x87ceeb, 80, 300);
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 500);
+
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -514,8 +515,9 @@ undefined,
 (err) => console.warn('Info kastil.glb:', err)
 );
 }
-pasangKastil(10, 0, -16, 3.0, 0);
-pasangKastil(-16, 0, -22, 3.0, Math.PI / 4);
+// pasangKastil(10, 0, -16, 0.05, 0);
+// pasangKastil(-16, 0, -22, 0.05, Math.PI / 4);
+
 // Permata Koleksi
 const gems = [];
 const gemGeo = new THREE.OctahedronGeometry(0.55);
@@ -620,21 +622,34 @@ nextAction.reset().fadeIn(durasiTransisi).play();
 activeAction = nextAction;
 }
 const btnStart = document.getElementById('btn-start');
+
 loader.load(
-'./hero.glb',
-(gltf) => {
-heroModel = gltf.scene;
-const box = new THREE.Box3().setFromObject(heroModel);
-const tinggiAsli = box.max.y - box.min.y;
-const skalaIdeal = tinggiAsli > 0 ? 1.8 / tinggiAsli : 1.0;
-heroModel.scale.set(skalaIdeal, skalaIdeal, skalaIdeal);
-heroModel.traverse((child) => {
-if (child.isMesh) {
-child.castShadow = true;
-child.receiveShadow = true;
-}
-});
-player.add(heroModel);
+  './hero.glb',
+  (gltf) => {
+    heroModel = gltf.scene;
+
+    // 1. Hitung ukuran awal & kecilkan ke tinggi 1.8 meter
+    const boxAwal = new THREE.Box3().setFromObject(heroModel);
+    const ukuran = new THREE.Vector3();
+    boxAwal.getSize(ukuran);
+    const skalaIdeal = ukuran.y > 0 ? 1.8 / ukuran.y : 1.0;
+    heroModel.scale.set(skalaIdeal, skalaIdeal, skalaIdeal);
+
+    // 2. Hitung ulang setelah diskalakan & geser ke tengah (0, 0, 0)
+    const boxBaru = new THREE.Box3().setFromObject(heroModel);
+    const pusat = new THREE.Vector3();
+    boxBaru.getCenter(pusat);
+    heroModel.position.x = -pusat.x;
+    heroModel.position.z = -pusat.z;
+    heroModel.position.y = -boxBaru.min.y;
+    heroModel.traverse((child) => {
+      if (child.isMesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+      }
+    });
+    player.add(heroModel);
+
 if (gltf.animations && gltf.animations.length > 0) {
 hasClipAnimations = true;
 mixer = new THREE.AnimationMixer(heroModel);
