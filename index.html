@@ -623,25 +623,27 @@ activeAction = nextAction;
 }
 const btnStart = document.getElementById('btn-start');
 
+let heroBaseY = 0;
+
 loader.load(
   './hero.glb',
   (gltf) => {
     heroModel = gltf.scene;
 
-    // 1. Hitung ukuran awal & kecilkan ke tinggi 1.8 meter
     const boxAwal = new THREE.Box3().setFromObject(heroModel);
     const ukuran = new THREE.Vector3();
     boxAwal.getSize(ukuran);
-    const skalaIdeal = ukuran.y > 0 ? 1.8 / ukuran.y : 1.0;
+    const skalaIdeal = ukuran.y > 0 ? 2.5 / ukuran.y : 1.0;
     heroModel.scale.set(skalaIdeal, skalaIdeal, skalaIdeal);
 
-    // 2. Hitung ulang setelah diskalakan & geser ke tengah (0, 0, 0)
     const boxBaru = new THREE.Box3().setFromObject(heroModel);
     const pusat = new THREE.Vector3();
     boxBaru.getCenter(pusat);
     heroModel.position.x = -pusat.x;
     heroModel.position.z = -pusat.z;
-    heroModel.position.y = -boxBaru.min.y;
+    heroBaseY = -boxBaru.min.y;
+    heroModel.position.y = heroBaseY;
+
     heroModel.traverse((child) => {
       if (child.isMesh) {
         child.castShadow = true;
@@ -650,24 +652,19 @@ loader.load(
     });
     player.add(heroModel);
 
-if (gltf.animations && gltf.animations.length > 0) {
-hasClipAnimations = true;
-mixer = new THREE.AnimationMixer(heroModel);
-gltf.animations.forEach((clip) => {
-actions[clip.name] = mixer.clipAction(clip);
-});
-console.log('Animasi tersedia di hero.glb:', Object.keys(actions));
-gantiAnimasi('Idle');
-}
-btnStart.disabled = false;
-btnStart.textContent = 'MULAI PETUALANGAN';
-},
-undefined,
-(error) => {
-console.error('Gagal memuat hero.glb:', error);
-btnStart.textContent = 'GAGAL MEMUAT HERO.GLB';
-}
-);
+    if (gltf.animations && gltf.animations.length > 0) {
+      hasClipAnimations = true;
+      mixer = new THREE.AnimationMixer(heroModel);
+      gltf.animations.forEach((clip) => {
+        actions[clip.name] = mixer.clipAction(clip);
+      });
+      gantiAnimasi('Idle');
+    }
+
+    btnStart.disabled = false;
+    btnStart.textContent = 'MULAI PETUALANGAN';
+       }
+       );
 btnStart.addEventListener('click', () => {
 initAudio();
 mulaiMusikLatar();
@@ -843,16 +840,18 @@ if (!cekTabrakanHorizontal(player.position.x, player.position.y, nextZ)) player.
 player.rotation.y = Math.atan2(inputX, inputZ);
 if (isGrounded && !isAttacking) gantiAnimasi('Walking');
 if (!hasClipAnimations && heroModel) {
-walkBobTimer += delta * 14;
-heroModel.position.y = Math.abs(Math.sin(walkBobTimer)) * 0.14;
-heroModel.rotation.z = Math.sin(walkBobTimer) * 0.08;
+  walkBobTimer += delta * 14;
+  heroModel.position.y = heroBaseY + Math.abs(Math.sin(walkBobTimer)) * 0.14;
+  heroModel.rotation.z = Math.sin(walkBobTimer) * 0.08;
 }
+
 } else {
 if (isGrounded && !isAttacking) gantiAnimasi('Idle');
 if (!hasClipAnimations && heroModel) {
-heroModel.position.y = 0;
-heroModel.rotation.z = 0;
+  heroModel.position.y = heroBaseY;
+  heroModel.rotation.z = 0;
 }
+
 }
 if (!hasClipAnimations && heroModel) {
 heroModel.rotation.y = isAttacking ? heroModel.rotation.y + 0.45 : 0;
