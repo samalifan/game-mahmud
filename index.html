@@ -186,8 +186,39 @@
       z-index: 15;
     }
 
+        #btn-exit {
+      display: none;
+      position: absolute;
+      top: 15px;
+      right: 70px;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: rgba(211, 47, 47, 0.9);
+      color: white;
+      border: 2px solid white;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+      z-index: 25;
+    }
+    #btn-exit:active { transform: scale(0.92); }
+
+
     /* Kontrol Layar Sentuh */
     #touch-controls { display: none; }
+    
+        #touch-controls {
+      display: none;
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+    }
+    #joystick-zone, .action-btn {
+      pointer-events: auto;
+    }
+
     #joystick-zone {
       position: absolute;
       bottom: 30px;
@@ -239,19 +270,11 @@
     }
   </style>
 
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net",
-        "three/addons/": "https://cdn.jsdelivr.net"
-      }
-    }
-  </script>
 </head>
 <body>
   <!-- Layar Awal -->
   <div id="start-screen">
-    <h1>PETUALANGAN PULAU 3D</h1>
+    <h1>PETUALANGAN PUTRI NAJWA</h1>
     <p>Jelajahi pulau, kalahkan para penjaga merah, dan kumpulkan semua permata hingga ke puncak bukit batu!</p>
 
     <div class="difficulty-group" id="difficulty-group">
@@ -281,6 +304,7 @@
     <div style="margin-top: 8px;">Permata: <span id="gem-count">0</span> / <span id="gem-total">5</span></div>
   </div>
   <button id="btn-sound" title="Suara">🔊</button>
+  <button id="btn-exit" title="Keluar ke Menu">✖</button>
 
   <!-- Kontrol Sentuh -->
   <div id="touch-controls">
@@ -289,9 +313,18 @@
     <button class="action-btn" id="btn-jump">LOMPAT</button>
   </div>
 
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://esm.sh/three@0.160.0",
+      "three/addons/": "https://esm.sh/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+
   <script type="module">
-    import * as THREE from 'https://esm.sh/three@0.160.0?external=three';
-    import { GLTFLoader } from 'https://esm.sh/three/examples/jsm/loaders/GLTFLoader.js?external=three';
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 
     // ==========================================
@@ -425,6 +458,23 @@ btnSound.addEventListener('click', () => {
 isMuted = !isMuted;
 btnSound.textContent = isMuted ? '🔇' : '🔊';
 });
+
+    const btnExit = document.getElementById('btn-exit');
+    function keluarKeMenu() {
+      if (!gameStarted || gameOver) return;
+      if (confirm('Keluar dari permainan dan kembali ke menu awal?')) {
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        }
+        location.reload();
+      }
+    }
+
+    btnExit.addEventListener('click', keluarKeMenu);
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') keluarKeMenu();
+    });
+
 // ==========================================
 // 2. SETUP SCENE, KAMERA & RENDERER
 // ==========================================
@@ -443,80 +493,257 @@ const sunLight = new THREE.DirectionalLight(0xffffff, 1.2);
 sunLight.position.set(25, 40, 25);
 sunLight.castShadow = true;
 scene.add(sunLight);
-const ground = new THREE.Mesh(
-new THREE.PlaneGeometry(120, 120),
-new THREE.MeshStandardMaterial({ color: 0x3b8c4e })
-);
-ground.rotation.x = -Math.PI / 2;
-ground.receiveShadow = true;
-scene.add(ground);
-// ==========================================
-// 3. LINGKUNGAN, KASTIL (.GLB) & PERMATA
-// ==========================================
-const colliders = [];
-function tambahRintangan(x, y, z, lebar, tinggi, panjang, warna = 0x78909c) {
-const mesh = new THREE.Mesh(
-new THREE.BoxGeometry(lebar, tinggi, panjang),
-new THREE.MeshStandardMaterial({ color: warna })
-);
-mesh.position.set(x, y, z);
-mesh.castShadow = true;
-mesh.receiveShadow = true;
-scene.add(mesh);
-colliders.push(new THREE.Box3().setFromObject(mesh));
-return mesh;
-}
-// Tangga Bukit Batu & Rintangan
-tambahRintangan(-4, 0.75, -6, 6, 1.5, 1.2, 0x8d6e63);
-tambahRintangan(6, 1.0, -8, 4, 2.0, 2.0, 0x757575);
-tambahRintangan(-10, 0.5, -14, 3.5, 1.0, 3.5, 0x90a4ae);
-tambahRintangan(-10, 1.1, -18, 3.5, 2.2, 3.5, 0x78909c);
-tambahRintangan(-10, 1.7, -22, 3.5, 3.4, 3.5, 0x607d8b);
-tambahRintangan(-4, 2.2, -24, 7.0, 4.4, 6.0, 0x546e7a);
-tambahRintangan(12, 1.5, 6, 1.5, 3.0, 1.5, 0xbdbdbd);
-tambahRintangan(12, 1.5, 12, 1.5, 3.0, 1.5, 0xbdbdbd);
-// Pohon Dekorasi
-const posisiPohon = [
-{ x: -16, z: -5 },
-{ x: 15, z: -15 },
-{ x: -18, z: 12 },
-{ x: 8, z: 18 }
-];
-posisiPohon.forEach((p) => {
-tambahRintangan(p.x, 1.25, p.z, 0.7, 2.5, 0.7, 0x6d4c41);
-const daun = new THREE.Mesh(
-new THREE.ConeGeometry(1.8, 3.5, 8),
-new THREE.MeshStandardMaterial({ color: 0x2e7d32 })
-);
-daun.position.set(p.x, 3.5, p.z);
-daun.castShadow = true;
-scene.add(daun);
-});
-// Memuat Model Bangunan 3D Asli (./kastil.glb)
-const loader = new GLTFLoader();
-function pasangKastil(x, y, z, skala = 2.5, rotasiY = 0) {
-loader.load(
-'./kastil.glb',
-(gltf) => {
-const bangunan = gltf.scene;
-bangunan.position.set(x, y, z);
-bangunan.scale.set(skala, skala, skala);
-bangunan.rotation.y = rotasiY;
-bangunan.traverse((c) => {
-if (c.isMesh) {
-c.castShadow = true;
-c.receiveShadow = true;
-}
-});
-scene.add(bangunan);
-colliders.push(new THREE.Box3().setFromObject(bangunan));
-},
-undefined,
-(err) => console.warn('Info kastil.glb:', err)
-);
-}
-// pasangKastil(10, 0, -16, 0.05, 0);
-// pasangKastil(-16, 0, -22, 0.05, Math.PI / 4);
+
+    // ==========================================
+    // GENERATOR TEKSTUR PROSEDURAL (RUMPUT & BATU BATA)
+    // ==========================================
+    function buatTeksturRumput() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+
+      // Warna dasar rumput
+      ctx.fillStyle = '#43a047';
+      ctx.fillRect(0, 0, 512, 512);
+
+      // Helai rumput acak (gelap & terang)
+      for (let i = 0; i < 4500; i++) {
+        ctx.fillStyle = Math.random() > 0.5 ? '#2e7d32' : '#66bb6a';
+        ctx.fillRect(Math.random() * 512, Math.random() * 512, 3, 7);
+      }
+
+      // Bunga-bunga kecil (putih & kuning) seperti di ilustrasi
+      for (let i = 0; i < 60; i++) {
+        ctx.fillStyle = Math.random() > 0.4 ? '#ffffff' : '#ffeb3b';
+        ctx.beginPath();
+        ctx.arc(Math.random() * 512, Math.random() * 512, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(18, 18);
+      return tex;
+    }
+
+    function buatTeksturBatuBata() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#90a4ae';
+      ctx.fillRect(0, 0, 256, 256);
+
+      const baris = 8;
+      const kolom = 4;
+      const tinggiBata = 256 / baris;
+      const lebarBata = 256 / kolom;
+
+      for (let r = 0; r < baris; r++) {
+        const geser = (r % 2) * (lebarBata / 2);
+        for (let c = -1; c <= kolom; c++) {
+          const warnaAcak = ['#90a4ae', '#78909c', '#a1887f', '#8d99ae'];
+          ctx.fillStyle = warnaAcak[(r + c + 4) % warnaAcak.length];
+          ctx.fillRect(c * lebarBata + geser + 2, r * tinggiBata + 2, lebarBata - 4, tinggiBata - 4);
+        }
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    const teksturRumput = buatTeksturRumput();
+    const teksturBata = buatTeksturBatuBata();
+
+    // ==========================================
+    // PULAU HIJAU, JALAN TANAH, LAUT & AWAN
+    // ==========================================
+    // Hapus ground lama jika ada, ganti dengan Pulau Hijau + Lautan
+    
+    // Lautan Biru Luas di Sekeliling Pulau
+    const laut = new THREE.Mesh(
+      new THREE.PlaneGeometry(400, 400),
+      new THREE.MeshStandardMaterial({ color: 0x0288d1, roughness: 0.2, metalness: 0.1 })
+    );
+    laut.rotation.x = -Math.PI / 2;
+    laut.position.y = -0.4;
+    scene.add(laut);
+
+    // Daratan Pulau Hijau Bertekstur
+    const pulau = new THREE.Mesh(
+      new THREE.CylinderGeometry(58, 62, 0.8, 32),
+      new THREE.MeshStandardMaterial({ map: teksturRumput, roughness: 0.9 })
+    );
+    pulau.position.y = -0.4;
+    pulau.receiveShadow = true;
+    scene.add(pulau);
+
+    // Jalan Setapak Tanah Menuju Gerbang & Bukit
+    const matTanah = new THREE.MeshStandardMaterial({ color: 0xd7ccc8, roughness: 1.0 });
+    function buatJalanSetapak(x, z, lebar, panjang, rotY = 0) {
+      const jalan = new THREE.Mesh(new THREE.PlaneGeometry(lebar, panjang), matTanah);
+      jalan.rotation.x = -Math.PI / 2;
+      jalan.rotation.z = rotY;
+      jalan.position.set(x, 0.02, z);
+      jalan.receiveShadow = true;
+      scene.add(jalan);
+    }
+    buatJalanSetapak(0, -5, 2.6, 12, 0.1);
+    buatJalanSetapak(-6, -12, 2.4, 14, 0.65);
+    buatJalanSetapak(5, -10, 2.4, 12, -0.5);
+
+    // Awan 3D di Langit
+    function buatAwan(x, y, z) {
+      const awan = new THREE.Group();
+      const matAwan = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 });
+      const b1 = new THREE.Mesh(new THREE.SphereGeometry(2.5, 12, 12), matAwan);
+      const b2 = new THREE.Mesh(new THREE.SphereGeometry(1.9, 12, 12), matAwan);
+      b2.position.set(2.2, -0.3, 0);
+      const b3 = new THREE.Mesh(new THREE.SphereGeometry(1.8, 12, 12), matAwan);
+      b3.position.set(-2.1, -0.4, 0.3);
+      awan.add(b1, b2, b3);
+      awan.position.set(x, y, z);
+      scene.add(awan);
+    }
+    buatAwan(-18, 22, -35);
+    buatAwan(15, 25, -40);
+    buatAwan(0, 20, -45);
+
+    // ==========================================
+    // RINTANGAN BERTEKSTUR BATU BATA & BUKIT RUMPUT
+    // ==========================================
+    const colliders = [];
+    const matDindingBata = new THREE.MeshStandardMaterial({ map: teksturBata, roughness: 0.85 });
+
+    function tambahRintangan(x, y, z, lebar, tinggi, panjang, pakaiBata = true) {
+      const mat = pakaiBata
+        ? matDindingBata
+        : new THREE.MeshStandardMaterial({ color: 0x6d4c41, roughness: 0.9 });
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(lebar, tinggi, panjang), mat);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+      colliders.push(new THREE.Box3().setFromObject(mesh));
+      return mesh;
+    }
+
+    function tambahBukitHijau(x, y, z, lebar, tinggi, panjang) {
+      tambahRintangan(x, y, z, lebar, tinggi, panjang, true);
+      const rumputAtas = new THREE.Mesh(
+        new THREE.BoxGeometry(lebar + 0.12, 0.25, panjang + 0.12),
+        new THREE.MeshStandardMaterial({ map: teksturRumput, roughness: 0.9 })
+      );
+      rumputAtas.position.set(x, y + tinggi / 2 + 0.05, z);
+      rumputAtas.receiveShadow = true;
+      scene.add(rumputAtas);
+    }
+
+    // Tembok & Bukit Berundak
+    tambahRintangan(-4, 0.75, -6, 6, 1.5, 1.2, true);
+    tambahBukitHijau(6, 1.0, -8, 4, 2.0, 4.0);
+    tambahBukitHijau(-10, 0.5, -14, 3.8, 1.0, 3.8);
+    tambahBukitHijau(-10, 1.1, -18, 3.8, 2.2, 3.8);
+    tambahBukitHijau(-10, 1.7, -22, 3.8, 3.4, 3.8);
+    tambahBukitHijau(-4, 2.2, -24, 7.5, 4.4, 6.5);
+
+    // Gerbang Lengkung Reruntuhan Kastil Bertekstur Batu Bata
+    function buatGerbangKastil(x, z, rotasiY = 0) {
+      const gerbang = new THREE.Group();
+      const pilarKiri = new THREE.Mesh(new THREE.BoxGeometry(1.5, 4.6, 1.5), matDindingBata);
+      pilarKiri.position.set(-2.3, 2.3, 0);
+      pilarKiri.castShadow = true;
+
+      const pilarKanan = new THREE.Mesh(new THREE.BoxGeometry(1.5, 4.6, 1.5), matDindingBata);
+      pilarKanan.position.set(2.3, 2.3, 0);
+      pilarKanan.castShadow = true;
+
+      const lengkung = new THREE.Mesh(
+        new THREE.TorusGeometry(2.3, 0.7, 10, 20, Math.PI),
+        matDindingBata
+      );
+      lengkung.position.set(0, 4.6, 0);
+      lengkung.castShadow = true;
+
+      const sayapKiri = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.4, 1.2), matDindingBata);
+      sayapKiri.position.set(-4.5, 1.2, 0);
+      sayapKiri.castShadow = true;
+
+      const sayapKanan = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.0, 1.2), matDindingBata);
+      sayapKanan.position.set(4.3, 1.0, 0);
+      sayapKanan.castShadow = true;
+
+      gerbang.add(pilarKiri, pilarKanan, lengkung, sayapKiri, sayapKanan);
+      gerbang.position.set(x, 0, z);
+      gerbang.rotation.y = rotasiY;
+      scene.add(gerbang);
+
+      gerbang.updateMatrixWorld(true);
+      [pilarKiri, pilarKanan, sayapKiri, sayapKanan].forEach((b) => {
+        colliders.push(new THREE.Box3().setFromObject(b));
+      });
+    }
+    buatGerbangKastil(-11, -11, 0.45);
+    buatGerbangKastil(11, -14, -0.4);
+
+    // Pagar Kayu & Batu Alam Poligonal
+    const matKayu = new THREE.MeshStandardMaterial({ color: 0x795548, roughness: 0.9 });
+    function buatPagarKayu(x, z, rotY = 0) {
+      const pagar = new THREE.Group();
+      const tiang1 = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1.3, 0.25), matKayu);
+      tiang1.position.set(-1.2, 0.65, 0);
+      const tiang2 = tiang1.clone();
+      tiang2.position.x = 1.2;
+      const palang1 = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.18, 0.12), matKayu);
+      palang1.position.set(0, 0.95, 0);
+      const palang2 = palang1.clone();
+      palang2.position.y = 0.5;
+      pagar.add(tiang1, tiang2, palang1, palang2);
+      pagar.position.set(x, 0, z);
+      pagar.rotation.y = rotY;
+      scene.add(pagar);
+      pagar.updateMatrixWorld(true);
+      colliders.push(new THREE.Box3().setFromObject(pagar));
+    }
+    buatPagarKayu(-14, 4, 0.2);
+    buatPagarKayu(14, 4, -0.2);
+
+    // Batu Alam Tidak Beraturan (Dodecahedron)
+    const matBatuAlam = new THREE.MeshStandardMaterial({ color: 0x78909c, roughness: 0.95, flatShading: true });
+    [[-6, 3, 1.1], [7, 2, 1.3], [-15, -4, 1.5], [15, -6, 1.2]].forEach(([bx, bz, r]) => {
+      const batu = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), matBatuAlam);
+      batu.position.set(bx, r * 0.5, bz);
+      batu.castShadow = true;
+      scene.add(batu);
+      colliders.push(new THREE.Box3().setFromObject(batu));
+    });
+
+    // Pohon Cemara Bertingkat (3 Tingkat Daun)
+    const posisiPohon = [
+      { x: -16, z: -5 },
+      { x: 15, z: -15 },
+      { x: -18, z: 12 },
+      { x: 8, z: 18 },
+      { x: -20, z: -18 }
+    ];
+    posisiPohon.forEach((p) => {
+      tambahRintangan(p.x, 1.0, p.z, 0.6, 2.0, 0.6, false);
+      const matDaun = new THREE.MeshStandardMaterial({ color: 0x2e7d32, roughness: 0.8 });
+      [0, 1, 2].forEach((tingkat) => {
+        const daun = new THREE.Mesh(
+          new THREE.ConeGeometry(2.0 - tingkat * 0.4, 2.2, 8),
+          matDaun
+        );
+        daun.position.set(p.x, 2.5 + tingkat * 1.3, p.z);
+        daun.castShadow = true;
+        scene.add(daun);
+      });
+    });
 
 // Permata Koleksi
 const gems = [];
@@ -624,7 +851,7 @@ activeAction = nextAction;
 const btnStart = document.getElementById('btn-start');
 
 let heroBaseY = 0;
-
+const loader = new GLTFLoader();
 loader.load(
   './hero.glb',
   (gltf) => {
@@ -679,6 +906,8 @@ document.getElementById('start-screen').style.display = 'none';
 document.getElementById('hud').style.display = 'block';
 document.getElementById('touch-controls').style.display = 'block';
 btnSound.style.display = 'block';
+document.getElementById('btn-exit').style.display = 'block';
+
 if (document.documentElement.requestFullscreen) {
 document.documentElement.requestFullscreen().catch(() => {});
 }
@@ -759,35 +988,83 @@ knob.style.transform = 'translate(' + dx + 'px, ' + dy + 'px)';
 moveX = dx / maxRadius;
 moveZ = dy / maxRadius;
 }
-zone.addEventListener('touchmove', (e) => {
-e.preventDefault();
-const touch = e.touches.item(0);
-if (touch) handleJoystick(touch.clientX, touch.clientY);
-});
-zone.addEventListener('touchend', () => {
-knob.style.transform = 'translate(0px, 0px)';
-moveX = 0;
-moveZ = 0;
-});
-function lompat() {
-if (gameStarted && isGrounded && !gameOver) {
-velocityY = 0.28;
-isGrounded = false;
-gantiAnimasi('Jump', 0.1);
-sfx.lompat();
-}
-}
-document.getElementById('btn-jump').addEventListener('touchstart', (e) => { e.preventDefault(); lompat(); });
-document.getElementById('btn-jump').addEventListener('mousedown', lompat);
-const keys = {};
-window.addEventListener('keydown', (e) => {
-keys[e.key.toLowerCase()] = true;
-if (e.code === 'Space') lompat();
-if (e.key.toLowerCase() === 'f' || e.key === 'Enter') serang();
-});
-window.addEventListener('keyup', (e) => {
-keys[e.key.toLowerCase()] = false;
-});
+
+    let isDraggingJoystick = false;
+
+    // Dukungan Sentuh HP (Touch)
+    zone.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      isDraggingJoystick = true;
+      const touch = e.touches.item(0);
+      if (touch) handleJoystick(touch.clientX, touch.clientY);
+    });
+    zone.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      if (!isDraggingJoystick) return;
+      const touch = e.touches.item(0);
+      if (touch) handleJoystick(touch.clientX, touch.clientY);
+    });
+    zone.addEventListener('touchend', () => {
+      isDraggingJoystick = false;
+      knob.style.transform = 'translate(0px, 0px)';
+      moveX = 0;
+      moveZ = 0;
+    });
+
+        function lompat() {
+      if (!gameStarted || gameOver) return;
+      if (isGrounded) {
+        velocityY = 0.30;
+        isGrounded = false;
+        player.position.y += 0.06; // Angkat sedikit dari tanah agar langsung lepas
+        gantiAnimasi('Jump', 0.1);
+        sfx.lompat();
+      }
+    }
+
+    const btnJump = document.getElementById('btn-jump');
+    btnJump.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      lompat();
+    }, { passive: false });
+    btnJump.addEventListener('mousedown', (e) => {
+      e.stopPropagation();
+      lompat();
+    });
+
+
+    // Dukungan Mouse / Touchpad Laptop
+    zone.addEventListener('mousedown', (e) => {
+      isDraggingJoystick = true;
+      handleJoystick(e.clientX, e.clientY);
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (isDraggingJoystick) handleJoystick(e.clientX, e.clientY);
+    });
+    window.addEventListener('mouseup', () => {
+      if (isDraggingJoystick) {
+        isDraggingJoystick = false;
+        knob.style.transform = 'translate(0px, 0px)';
+        moveX = 0;
+        moveZ = 0;
+      }
+    });
+
+    // Dukungan Keyboard WASD & Panah (Tanpa Kurung Siku)
+    const keys = {};
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      keys[k] = true;
+      if (e.code === 'Space') lompat();
+      if (k === 'f' || e.key === 'Enter') serang();
+    });
+    window.addEventListener('keyup', (e) => {
+      const k = e.key.toLowerCase();
+      keys[k] = false;
+    });
+
+
 // ==========================================
 // 7. DETEKSI TABRAKAN & LOOP UTAMA GAME
 // ==========================================
@@ -868,17 +1145,19 @@ if (footBox.intersectsBox(box) && player.position.y >= box.max.y - 0.25 && veloc
 lantaiTertinggi = Math.max(lantaiTertinggi, box.max.y);
 }
 }
-if (nextY <= lantaiTertinggi) {
-player.position.y = lantaiTertinggi;
-velocityY = 0;
-if (!isGrounded) {
-isGrounded = true;
-if (!isAttacking) gantiAnimasi(sedangBergerak ? 'Walking' : 'Idle');
+
+if (nextY <= lantaiTertinggi + 0.01) {
+        player.position.y = lantaiTertinggi;
+        velocityY = 0;
+        if (!isGrounded) {
+          isGrounded = true;
+          if (!isAttacking) gantiAnimasi(sedangBergerak ? 'Walking' : 'Idle');
 }
 } else {
-player.position.y = nextY;
-isGrounded = false;
+        player.position.y = nextY;
+        isGrounded = false;
 }
+
 // Pergerakan & Serangan Musuh
 for (let i = enemies.length - 1; i >= 0; i--) {
 const enemy = enemies.at(i);
